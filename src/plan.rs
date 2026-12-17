@@ -30,6 +30,44 @@ impl ConflictPolicy {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FolderLayout {
+    #[default]
+    Flat,
+    Album,
+    ArtistAlbum,
+    ArtistDashAlbum,
+    Source,
+}
+
+impl FolderLayout {
+    pub const ALL: [Self; 5] = [
+        Self::Flat,
+        Self::Album,
+        Self::ArtistAlbum,
+        Self::ArtistDashAlbum,
+        Self::Source,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Flat => "Flat — filename pattern only",
+            Self::Album => "Various artists — Album",
+            Self::ArtistAlbum => "Artist/Album",
+            Self::ArtistDashAlbum => "Artist - Album",
+            Self::Source => "Keep input folder structure",
+        }
+    }
+
+    pub fn recommended_pattern(self) -> &'static str {
+        match self {
+            Self::ArtistDashAlbum => naming::TRACK_TITLE_PATTERN,
+            _ => naming::DEFAULT_PATTERN,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum JobStatus {
     Ready,
@@ -120,8 +158,7 @@ impl Job {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct OutputSettings {
     pub output_dir: PathBuf,
-    pub preserve_structure: bool,
-    pub organize_by_tags: bool,
+    pub folder_layout: FolderLayout,
     pub filename_pattern: String,
     pub conflict_policy: ConflictPolicy,
     pub skip_existing_format: bool,
@@ -132,8 +169,7 @@ impl Default for OutputSettings {
     fn default() -> Self {
         Self {
             output_dir: PathBuf::new(),
-            preserve_structure: false,
-            organize_by_tags: false,
+            folder_layout: FolderLayout::Flat,
             filename_pattern: naming::DEFAULT_PATTERN.into(),
             conflict_policy: ConflictPolicy::Ask,
             skip_existing_format: false,
@@ -250,45 +286,54 @@ pub fn plan_job(
     };
 
     let mut directory = output.output_dir.clone();
-    if output.preserve_structure {
-        if let Source::File {
-            path,
-            root: Some(root),
-        } = &job.source
-        {
-            if let Ok(relative) = path.strip_prefix(root) {
-                if let Some(parent) = relative.parent() {
-                    if !parent.as_os_str().is_empty() {
-                        directory.push(parent);
+    let artist = {
+        let artist = job.metadata.values.artist.trim();
+        if !artist.is_empty() {
+            artist
+        } else {
+            job.metadata.values.album_artist.trim()
+        }
+    };
+    let artist = if artist.is_empty() {
+        "Unknown Artist"
+    } else {
+        artist
+    };
+    let album = {
+        let album = job.metadata.values.album.trim();
+        if album.is_empty() {
+            "Unknown Album"
+        } else {
+            album
+        }
+    };
+    match output.folder_layout {
+        FolderLayout::Flat => {}
+        FolderLayout::Album => {
+            directory.push(naming::sanitize_component(album));
+        }
+        FolderLayout::ArtistAlbum => {
+            directory.push(naming::sanitize_component(artist));
+            directory.push(naming::sanitize_component(album));
+        }
+        FolderLayout::ArtistDashAlbum => {
+            directory.push(naming::sanitize_component(&format!("{artist} - {album}")));
+        }
+        FolderLayout::Source => {
+            if let Source::File {
+                path,
+                root: Some(root),
+            } = &job.source
+            {
+                if let Ok(relative) = path.strip_prefix(root) {
+                    if let Some(parent) = relative.parent() {
+                        if !parent.as_os_str().is_empty() {
+                            directory.push(parent);
+                        }
                     }
                 }
             }
         }
-    }
-    if output.organize_by_tags {
-        let artist = {
-            let artist = job.metadata.values.artist.trim();
-            if !artist.is_empty() {
-                artist
-            } else {
-                job.metadata.values.album_artist.trim()
-            }
-        };
-        let artist = if artist.is_empty() {
-            "Unknown Artist"
-        } else {
-            artist
-        };
-        let album = {
-            let album = job.metadata.values.album.trim();
-            if album.is_empty() {
-                "Unknown Album"
-            } else {
-                album
-            }
-        };
-        directory.push(naming::sanitize_component(artist));
-        directory.push(naming::sanitize_component(album));
     }
 
     let mut base = naming::render(&output.filename_pattern, &job.metadata.values, &filename)?;
@@ -420,7 +465,7 @@ mod tests {
     fn settings(dir: &Path) -> OutputSettings {
         OutputSettings {
             output_dir: dir.to_path_buf(),
-            filename_pattern: "{track:02} {artist} - {title}".into(),
+            filename_pattern: naming::DEFAULT_PATTERN.into(),
             ..OutputSettings::default()
         }
     }
@@ -431,7 +476,7 @@ mod tests {
         let source = dir.path().join("input.m4v");
         std::fs::write(&source, b"x").unwrap();
         let mut output = settings(&dir.path().join("out"));
-        output.organize_by_tags = true;
+        output.folder_layout = FolderLayout::ArtistAlbum;
         let mut reserved = HashSet::new();
         let conversion = ConversionSettings::new(OutputFormat::Flac, None);
         let plan = plan_job(
@@ -448,13 +493,75 @@ mod tests {
                 .join("out")
                 .join("Artist")
                 .join("Album")
-                .join("03 Artist - Song.flac")
+                .join("03. Artist - Song.flac")
         );
         assert_eq!(
             plan.action,
             PlanAction::Encode {
                 encoder: "flac".into()
             }
+        );
+    }
+
+    #[test]
+    fn applies_album_and_artist_dash_album_layouts() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("input.m4v");
+        std::fs::write(&source, b"x").unwrap();
+        let conversion = ConversionSettings::new(OutputFormat::Flac, None);
+
+        let mut output = settings(&dir.path().join("out"));
+        output.folder_layout = FolderLayout::Album;
+        let mut reserved = HashSet::new();
+        let plan = plan_job(
+            &job(&source, None),
+            &conversion,
+            &output,
+            ConflictPolicy::Ask,
+            &mut reserved,
+        )
+        .unwrap();
+        assert_eq!(
+            plan.target,
+            dir.path()
+                .join("out")
+                .join("Album")
+                .join("03. Artist - Song.flac")
+        );
+
+        output.folder_layout = FolderLayout::ArtistDashAlbum;
+        output.filename_pattern = naming::TRACK_TITLE_PATTERN.into();
+        let mut reserved = HashSet::new();
+        let plan = plan_job(
+            &job(&source, None),
+            &conversion,
+            &output,
+            ConflictPolicy::Ask,
+            &mut reserved,
+        )
+        .unwrap();
+        assert_eq!(
+            plan.target,
+            dir.path()
+                .join("out")
+                .join("Artist - Album")
+                .join("03. Song.flac")
+        );
+
+        output.folder_layout = FolderLayout::Flat;
+        output.filename_pattern = naming::DEFAULT_PATTERN.into();
+        let mut reserved = HashSet::new();
+        let plan = plan_job(
+            &job(&source, None),
+            &conversion,
+            &output,
+            ConflictPolicy::Ask,
+            &mut reserved,
+        )
+        .unwrap();
+        assert_eq!(
+            plan.target,
+            dir.path().join("out").join("03. Artist - Song.flac")
         );
     }
 
@@ -466,10 +573,10 @@ mod tests {
         std::fs::create_dir_all(source.parent().unwrap()).unwrap();
         std::fs::write(&source, b"x").unwrap();
         let mut output = settings(&dir.path().join("out"));
-        output.preserve_structure = true;
+        output.folder_layout = FolderLayout::Source;
         let target_dir = output.output_dir.join("album");
         std::fs::create_dir_all(&target_dir).unwrap();
-        std::fs::write(target_dir.join("03 Artist - Song.flac"), b"existing").unwrap();
+        std::fs::write(target_dir.join("03. Artist - Song.flac"), b"existing").unwrap();
         let mut reserved = HashSet::new();
         let conversion = ConversionSettings::new(OutputFormat::Flac, None);
         let plan = plan_job(
@@ -485,7 +592,7 @@ mod tests {
             dir.path()
                 .join("out")
                 .join("album")
-                .join("03 Artist - Song (2).flac")
+                .join("03. Artist - Song (2).flac")
         );
         assert!(plan.renamed);
     }
@@ -497,7 +604,7 @@ mod tests {
         std::fs::write(&source, b"x").unwrap();
         let output = settings(&dir.path().join("out"));
         std::fs::create_dir_all(&output.output_dir).unwrap();
-        std::fs::write(output.output_dir.join("03 Artist - Song.m4a"), b"old").unwrap();
+        std::fs::write(output.output_dir.join("03. Artist - Song.m4a"), b"old").unwrap();
         let mut reserved = HashSet::new();
         let conversion = ConversionSettings::new(OutputFormat::AacM4a, Some(320));
         let plan = plan_job(
@@ -566,10 +673,9 @@ mod tests {
     #[test]
     fn refuses_to_overwrite_the_input() {
         let dir = tempfile::tempdir().unwrap();
-        let source = dir.path().join("03 Artist - Song.flac");
+        let source = dir.path().join("03. Artist - Song.flac");
         std::fs::write(&source, b"x").unwrap();
-        let mut output = settings(dir.path());
-        output.filename_pattern = "{track:02} {artist} - {title}".into();
+        let output = settings(dir.path());
         let mut reserved = HashSet::new();
         let conversion = ConversionSettings::new(OutputFormat::Flac, None);
         assert!(

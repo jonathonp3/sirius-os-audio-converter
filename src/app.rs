@@ -22,7 +22,7 @@ use alcor::formats::{ConversionSettings, OutputFormat, Preset, UrlOutput, builti
 use alcor::metadata::{Metadata, TagValues, read_metadata};
 use alcor::naming;
 use alcor::plan::{
-    ConflictPolicy, Job, JobStatus, OutputSettings, PlannedOutput, Source, plan_job,
+    ConflictPolicy, FolderLayout, Job, JobStatus, OutputSettings, PlannedOutput, Source, plan_job,
 };
 use alcor::process::Cancellation;
 use alcor::ytdlp::UrlProbe;
@@ -185,6 +185,17 @@ fn probe_with_fallback(backend: &Backend, path: &Path) -> Result<SourceInfo> {
             }
         }
     }
+}
+
+fn pattern_after_layout_change(current: &str, layout: FolderLayout) -> Option<&'static str> {
+    let current = current.trim();
+    if current == naming::DEFAULT_PATTERN || current == naming::TRACK_TITLE_PATTERN {
+        let recommended = layout.recommended_pattern();
+        if current != recommended {
+            return Some(recommended);
+        }
+    }
+    None
 }
 
 fn load_file_job(
@@ -396,8 +407,7 @@ pub struct App {
     sample_rate_dropdown: gtk::DropDown,
     channels_dropdown: gtk::DropDown,
     pattern_entry: gtk::Entry,
-    preserve_structure: gtk::CheckButton,
-    organize_by_tags: gtk::CheckButton,
+    folder_layout_dropdown: gtk::DropDown,
     skip_existing: gtk::CheckButton,
     preserve_metadata: gtk::CheckButton,
     conflict_dropdown: gtk::DropDown,
@@ -663,8 +673,10 @@ impl App {
             .unwrap_or(ConflictPolicy::Ask);
         Ok(OutputSettings {
             output_dir,
-            preserve_structure: self.preserve_structure.is_active(),
-            organize_by_tags: self.organize_by_tags.is_active(),
+            folder_layout: FolderLayout::ALL
+                .get(self.folder_layout_dropdown.selected() as usize)
+                .copied()
+                .unwrap_or_default(),
             filename_pattern: pattern,
             conflict_policy,
             skip_existing_format: self.skip_existing.is_active(),
@@ -771,6 +783,23 @@ impl App {
     fn on_output_control_changed(&self) {
         if self.guard.get() {
             return;
+        }
+        self.update_details();
+    }
+
+    fn on_folder_layout_changed(&self) {
+        if self.guard.get() {
+            return;
+        }
+        let layout = FolderLayout::ALL
+            .get(self.folder_layout_dropdown.selected() as usize)
+            .copied()
+            .unwrap_or_default();
+        let current = self.pattern_entry.text().trim().to_string();
+        if let Some(recommended) = pattern_after_layout_change(&current, layout) {
+            self.guard.set(true);
+            self.pattern_entry.set_text(recommended);
+            self.guard.set(false);
         }
         self.update_details();
     }
@@ -1762,8 +1791,21 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     pattern_row.append(&pattern_label);
     pattern_row.append(&pattern_entry);
 
-    let preserve_structure = gtk::CheckButton::with_label("Preserve input folder structure");
-    let organize_by_tags = gtk::CheckButton::with_label("Organize output as Artist/Album");
+    let folder_labels: Vec<&str> = FolderLayout::ALL
+        .iter()
+        .map(|layout| layout.label())
+        .collect();
+    let folder_layout_dropdown = gtk::DropDown::from_strings(&folder_labels);
+    folder_layout_dropdown.set_hexpand(true);
+    folder_layout_dropdown.set_tooltip_text(Some(
+        "Flat uses the filename pattern only. Various artists groups by album name. Artist/Album and Artist - Album build folders from tags. Keep input folder structure mirrors added folders.",
+    ));
+    let folder_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let folder_label = gtk::Label::new(Some("Folders"));
+    folder_label.set_xalign(0.0);
+    folder_row.append(&folder_label);
+    folder_row.append(&folder_layout_dropdown);
+
     let skip_existing = gtk::CheckButton::with_label("Skip files already in target format");
     let preserve_metadata = gtk::CheckButton::with_label("Preserve tags and cover art");
     preserve_metadata.set_active(true);
@@ -1775,7 +1817,7 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     conflict_row.append(&conflict_label);
     conflict_row.append(&conflict_dropdown);
     let lossy_warning = gtk::Label::new(Some(
-        "Lossy format: a higher bitrate cannot restore quality already lost in the source.",
+        "Lossy format: a higher bitrate cannot restore quality already lost in the source. Use Copy audio to reorganize folders and tags without re-encoding.",
     ));
     lossy_warning.set_wrap(true);
     lossy_warning.set_xalign(0.0);
@@ -1807,8 +1849,7 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     settings_box.append(&settings_grid);
     settings_box.append(&output_row);
     settings_box.append(&pattern_row);
-    settings_box.append(&preserve_structure);
-    settings_box.append(&organize_by_tags);
+    settings_box.append(&folder_row);
     settings_box.append(&skip_existing);
     settings_box.append(&preserve_metadata);
     settings_box.append(&conflict_row);
@@ -1874,8 +1915,7 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
         sample_rate_dropdown,
         channels_dropdown,
         pattern_entry,
-        preserve_structure,
-        organize_by_tags,
+        folder_layout_dropdown,
         skip_existing,
         preserve_metadata,
         conflict_dropdown,
@@ -2063,13 +2103,8 @@ fn wire_signals(
     }
     {
         let u = app.clone();
-        app.preserve_structure
-            .connect_toggled(move |_| u.on_output_control_changed());
-    }
-    {
-        let u = app.clone();
-        app.organize_by_tags
-            .connect_toggled(move |_| u.on_output_control_changed());
+        app.folder_layout_dropdown
+            .connect_selected_notify(move |_| u.on_folder_layout_changed());
     }
     {
         let u = app.clone();
@@ -2157,5 +2192,25 @@ printf '%s' '{"format":{"format_name":"flac","duration":"1.0"},"streams":[{"code
         let info = probe_with_fallback(&backend, Path::new("input.flac")).unwrap();
         assert_eq!(info.audio_codec.as_deref(), Some("flac"));
         assert_eq!(info.channels, Some(2));
+    }
+
+    #[test]
+    fn organization_layout_switches_between_default_patterns_only() {
+        assert_eq!(
+            pattern_after_layout_change(naming::DEFAULT_PATTERN, FolderLayout::ArtistDashAlbum),
+            Some(naming::TRACK_TITLE_PATTERN)
+        );
+        assert_eq!(
+            pattern_after_layout_change(naming::TRACK_TITLE_PATTERN, FolderLayout::Flat),
+            Some(naming::DEFAULT_PATTERN)
+        );
+        assert_eq!(
+            pattern_after_layout_change(naming::DEFAULT_PATTERN, FolderLayout::Album),
+            None
+        );
+        assert_eq!(
+            pattern_after_layout_change("{title}", FolderLayout::ArtistDashAlbum),
+            None
+        );
     }
 }

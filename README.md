@@ -17,8 +17,8 @@ Opus and WAV. It is designed around high-quality, safe conversion:
 - Custom codec, bitrate, sample-rate, channel, and stream-copy settings
 - Audio extraction from M4V
 - Metadata and album-art preservation and editing
-- Folder structure preservation, tag-based Artist/Album organization, filename
-  patterns and output previews
+- Flat, Album (various artists), Artist/Album, Artist - Album and input-folder
+  organization, filename patterns and output previews
 - Safe conflict handling that never overwrites silently
 - Queue progress, cancellation and retry
 - URL import through `yt-dlp`, preserving Opus/WebM without re-encoding
@@ -63,7 +63,7 @@ standalone yt-dlp as fallbacks. No Flatpak is required or provided.
    window. Use Ctrl-click or Shift-click/Shift-arrow to select multiple queue
    entries.
 2. Choose a preset or customize format, bitrate, sample rate, channels, output
-   folder, filename pattern, tag-based organization and conflict policy.
+   folder, filename pattern, folder layout and conflict policy.
 3. Use **Preview / Dry run** to review every target path before writing anything.
 4. Use **Convert** to run the queue. **Cancel** stops the current FFmpeg/yt-dlp
    process and remaining entries; **Retry failed** retries only failed entries.
@@ -74,9 +74,11 @@ Lossy formats show a warning that a higher bitrate cannot restore quality alread
 lost in the source. An existing output is never overwritten silently: the
 default policy asks, and Skip, Overwrite and Rename are available.
 
-For M4V extraction, choose **Copy audio (no re-encode)**. Matching lossless
-formats are stream-copied automatically; matching lossy formats are copied when
-the target bitrate matches the source.
+For lossy sources, choose **Copy audio (no re-encode)** to reorganize files and
+edit tags without another lossy encode. For M4V extraction, Copy audio also
+extracts the audio stream without re-encoding. Matching lossless formats are
+stream-copied automatically; matching lossy formats are copied when the target
+bitrate matches the source.
 
 URL import calls `yt-dlp` and accepts only WebM/Opus audio. It saves the WebM or
 remuxes it to Ogg Opus without re-encoding. It does not silently fall back to
@@ -93,10 +95,28 @@ and testing. Run `alcor --backend-check` to print the selected backend.
 
 ## Filename patterns
 
-The default pattern is `{track:02} {artist} - {title}`. Available tokens are
-`{filename}`, `{title}`, `{artist}`, `{album}`, `{albumartist}`, `{track}`,
-`{disc}`, `{date}`, `{genre}`, `{composer}` and `{comment}`. A numeric track or
-disc token can use zero-padding such as `{track:02}`.
+The default filename pattern is `{track:02}. {artist} - {title}`. Available
+tokens are `{filename}`, `{title}`, `{artist}`, `{album}`, `{albumartist}`,
+`{track}`, `{disc}`, `{date}`, `{genre}`, `{composer}` and `{comment}`. A numeric
+track or disc token can use zero-padding such as `{track:02}`.
+
+The folder layout can be chosen separately:
+
+- **Flat** — filename pattern only, for example
+  `{track:02}. {artist} - {title}`
+- **Various artists — Album** —
+  `Album/{track:02}. {artist} - {title}`
+- **Artist/Album** —
+  `Artist/Album/{track:02}. {artist} - {title}`
+- **Artist - Album** —
+  `Artist - Album/{track:02}. {title}`
+- **Keep input folder structure** — mirror the folders of files added from a
+  folder
+
+Album and artist folder names come from tags, with `Unknown Album` and
+`Unknown Artist` fallbacks. Selecting the Artist - Album layout switches to its
+recommended `{track:02}. {title}` pattern when the current pattern is still one
+of the built-in defaults; a custom pattern is left alone.
 
 ## Build and test
 

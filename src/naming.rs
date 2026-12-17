@@ -2,7 +2,8 @@ use anyhow::{Result, bail};
 
 use crate::metadata::{Field, TagValues};
 
-pub const DEFAULT_PATTERN: &str = "{track:02} {artist} - {title}";
+pub const DEFAULT_PATTERN: &str = "{track:02}. {artist} - {title}";
+pub const TRACK_TITLE_PATTERN: &str = "{track:02}. {title}";
 
 #[derive(Clone, Debug)]
 enum Part {
@@ -102,7 +103,10 @@ pub fn sanitize_component(input: &str) -> String {
             character => output.push(character),
         }
     }
-    let output = output.trim().trim_end_matches('.').to_string();
+    let output = output
+        .trim_start_matches(|character: char| character == ' ' || character == '.')
+        .trim_end_matches(|character: char| character == ' ' || character == '.')
+        .to_string();
     if output.is_empty() {
         "Untitled".into()
     } else {
@@ -131,6 +135,14 @@ mod tests {
             "03 Artist - Song"
         );
         assert_eq!(
+            render(DEFAULT_PATTERN, &values, "ignored").unwrap(),
+            "03. Artist - Song"
+        );
+        assert_eq!(
+            render(TRACK_TITLE_PATTERN, &values, "ignored").unwrap(),
+            "03. Song"
+        );
+        assert_eq!(
             render("{filename}", &values, "original").unwrap(),
             "original"
         );
@@ -146,6 +158,11 @@ mod tests {
     #[test]
     fn sanitizes_path_separators() {
         assert_eq!(sanitize_component("AC/DC: Live?"), "AC_DC: Live?");
+        assert_eq!(
+            sanitize_component(". Sirius OS - Track"),
+            "Sirius OS - Track"
+        );
+        assert_eq!(sanitize_component("...Song..."), "Song");
         assert_eq!(sanitize_component("   "), "Untitled");
     }
 }
