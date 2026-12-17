@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Alcor
+GenericName=Audio Converter
+Comment=Convert audio and extract audio from M4V
+Exec=alcor %U
+Icon=org.siriusos.Alcor
+Terminal=false
+StartupNotify=true
+StartupWMClass=alcor
+Categories=AudioVideo;Audio;
+MimeType=audio/aac;audio/x-aac;audio/flac;audio/x-flac;audio/mp4;audio/x-m4a;audio/x-alac;audio/mpeg;audio/ogg;audio/x-vorbis+ogg;audio/opus;audio/wav;audio/x-wav;video/x-m4v;video/mp4;video/quicktime;video/webm;audio/webm;
+Keywords=audio;music;converter;transcode;extract;AAC;M4A;ALAC;MP3;FLAC;Vorbis;Opus;WAV;M4V;

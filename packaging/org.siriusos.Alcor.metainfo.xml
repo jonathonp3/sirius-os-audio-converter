@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.siriusos.Alcor</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Alcor</name>
+  <summary>Audio converter and M4V audio extractor for Sirius OS</summary>
+  <developer id="org.siriusos">
+    <name>Sirius OS</name>
+  </developer>
+  <description>
+    <p>Alcor is the audio converter for Sirius OS. It converts individual files and batches between AAC, M4A (AAC or ALAC), MP3, FLAC, Ogg Vorbis, Opus and WAV, and extracts audio from M4V and other supported containers.</p>
+    <p>It includes maximum-quality AAC-LC 320 kb/s, lossless FLAC and ALAC, MP3 320 kb/s, Ogg Vorbis 500 kb/s, maximum Opus, WAV and copy-audio presets. Bitrate, sample rate, channel count, filename patterns and tag-based folder organization can be customized.</p>
+    <p>Alcor preserves and edits tags and album art, previews planned output without converting, remembers custom presets, and offers Ask, Skip, Overwrite and Rename conflict handling so files are never overwritten silently. A queue supports progress, cancellation and retry. URL import uses yt-dlp and keeps Opus/WebM audio without re-encoding.</p>
+    <p>At runtime Alcor prefers a capable host FFmpeg and falls back to the static FFmpeg bundled in the AppImage. URL import prefers a host yt-dlp and can use the bundled yt-dlp.</p>
+  </description>
+  <launchable type="desktop-id">org.siriusos.Alcor.desktop</launchable>
+  <provides>
+    <binary>alcor</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <url type="homepage">https://github.com/jonathonp3/sirius-os-audio-converter</url>
+  <releases>
+    <release version="0.1.0" date="2026-12-17">
+      <description><p>Initial release with queue conversion, presets, M4V extraction, metadata and cover editing, safe conflict handling, dry-run preview, custom presets, URL import and host-first FFmpeg fallback with bundled tools.</p></description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -30,8 +30,9 @@ and `ffprobe` when they are present and capable, and falls back to binaries
 bundled in the AppImage. URL import prefers host `yt-dlp` and can fall back to a
 bundled copy.
 
-The AppImage uses the host GTK4 and libadwaita libraries, consistent with the
-other Sirius OS apps.
+The AppImage uses the host GTK4 (4.12 or newer) and libadwaita (1.4 or newer)
+libraries, consistent with the other Sirius OS apps. The AppImage bundles static
+FFmpeg/FFprobe and standalone yt-dlp as fallbacks.
 
 ## App identity
 
@@ -41,6 +42,89 @@ other Sirius OS apps.
 - Repository: `sirius-os-audio-converter`
 - Binary: `alcor`
 
-## Status
+## Install the AppImage
 
-Initial implementation in progress.
+Download the latest `Alcor-<version>.AppImage` from the
+[GitHub release](https://github.com/jonathonp3/sirius-os-audio-converter/releases/latest),
+make it executable, and run it:
+
+```sh
+chmod +x Alcor-*.AppImage
+./Alcor-*.AppImage
+```
+
+The `.sha256` file can be checked with `sha256sum -c`. The AppImage uses the
+host GTK4/libadwaita libraries and includes static FFmpeg/FFprobe and
+standalone yt-dlp as fallbacks. No Flatpak is required or provided.
+
+## Using Alcor
+
+1. Add files, a folder, or a URL. Files and folders can also be dragged onto the
+   window. Use Ctrl-click or Shift-click/Shift-arrow to select multiple queue
+   entries.
+2. Choose a preset or customize format, bitrate, sample rate, channels, output
+   folder, filename pattern, tag-based organization and conflict policy.
+3. Use **Preview / Dry run** to review every target path before writing anything.
+4. Use **Convert** to run the queue. **Cancel** stops the current FFmpeg/yt-dlp
+   process and remaining entries; **Retry failed** retries only failed entries.
+5. Use **Tags and art…** to edit the metadata and cover saved into the converted
+   output. The source file is left unchanged.
+
+Lossy formats show a warning that a higher bitrate cannot restore quality already
+lost in the source. An existing output is never overwritten silently: the
+default policy asks, and Skip, Overwrite and Rename are available.
+
+For M4V extraction, choose **Copy audio (no re-encode)**. Matching lossless
+formats are stream-copied automatically; matching lossy formats are copied when
+the target bitrate matches the source.
+
+URL import calls `yt-dlp` and accepts only WebM/Opus audio. It saves the WebM or
+remuxes it to Ogg Opus without re-encoding. It does not silently fall back to
+transcoding if no suitable Opus/WebM format is available.
+
+## FFmpeg backend
+
+At startup Alcor checks for a capable host `ffmpeg`/`ffprobe` first. If the host
+is missing or lacks a required encoder/decoder, it uses the copies bundled in
+the AppImage. URL import likewise prefers host `yt-dlp` and can fall back to the
+bundled copy. `ALCOR_BACKEND=host|bundled` can force a choice; `ALCOR_BUNDLE_DIR`,
+`ALCOR_FFMPEG`, `ALCOR_FFPROBE`, and `ALCOR_YTDLP` are available for development
+and testing. Run `alcor --backend-check` to print the selected backend.
+
+## Filename patterns
+
+The default pattern is `{track:02} {artist} - {title}`. Available tokens are
+`{filename}`, `{title}`, `{artist}`, `{album}`, `{albumartist}`, `{track}`,
+`{disc}`, `{date}`, `{genre}`, `{composer}` and `{comment}`. A numeric track or
+disc token can use zero-padding such as `{track:02}`.
+
+## Build and test
+
+The UI requires GTK4 and libadwaita development packages. Conversion tests also
+require an FFmpeg with AAC, ALAC, FLAC, MP3, Vorbis, Opus and WAV support.
+
+```sh
+cargo test --locked
+cargo build --release --locked
+```
+
+The AppImage is assembled in CI by `packaging/package-appimage.sh`. The script
+fetches verified static FFmpeg/FFprobe and standalone yt-dlp builds if they are
+not already in the tool cache. It is also possible to run it locally from a
+Linux x86_64 checkout with `appimagetool` available:
+
+```sh
+bash packaging/package-appimage.sh
+```
+
+## Project layout
+
+- `src/` — conversion library and GTK UI
+- `tests/` — real FFmpeg conversion and metadata tests
+- `packaging/` — desktop entry, AppStream metadata, icon, licenses and AppImage
+  assembly
+
+## License
+
+Alcor is MIT licensed. Bundled FFmpeg and yt-dlp are separate works under
+their own licenses; see `packaging/THIRD_PARTY_NOTICES.md`.

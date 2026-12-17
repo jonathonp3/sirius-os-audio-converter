@@ -1,0 +1,58 @@
+name: Alcor AppImage
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'packaging/**'
+      - '.github/workflows/alcor-appimage.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libadwaita-1-dev pkg-config \
+            build-essential zsync git curl ca-certificates xz-utils ffmpeg
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: bash packaging/package-appimage.sh
+      - name: Smoke-test AppImage
+        run: |
+          ./dist/Alcor-*.AppImage --appimage-extract-and-run --version
+          bundled=$(ALCOR_BACKEND=bundled ./dist/Alcor-*.AppImage --appimage-extract-and-run --backend-check)
+          printf '%s\n' "$bundled"
+          grep -q 'Using bundled FFmpeg' <<<"$bundled"
+          grep -q 'yt-dlp' <<<"$bundled"
+      - run: |
+          cd dist
+          for image in Alcor-*.AppImage; do sha256sum "$image" > "$image.sha256"; done
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          files: |
+            dist/Alcor-*.AppImage
+            dist/Alcor-*.AppImage.zsync
+            dist/Alcor-*.AppImage.sha256
+          overwrite_files: true
+      - name: Prune older Alcor assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          for asset in $(gh release view latest --json assets --jq '.assets[].name'); do
+            case "$asset" in
+              "Alcor-${VERSION}.AppImage"|"Alcor-${VERSION}.AppImage.zsync"|"Alcor-${VERSION}.AppImage.sha256") ;;
+              Alcor-*.AppImage|Alcor-*.AppImage.*) gh release delete-asset latest "$asset" -y || true ;;
+            esac
+          done
