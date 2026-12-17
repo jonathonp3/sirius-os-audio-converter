@@ -1798,7 +1798,7 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     let folder_layout_dropdown = gtk::DropDown::from_strings(&folder_labels);
     folder_layout_dropdown.set_hexpand(true);
     folder_layout_dropdown.set_tooltip_text(Some(
-        "Flat uses the filename pattern only. Various artists groups by album name. Artist/Album and Artist - Album build folders from tags. Keep input folder structure mirrors added folders.",
+        "Flat uses the filename pattern only. Various artists groups by album name. Artist/Album creates two nested folders, Artist/Album + input subfolders appends source subfolders, Artist -- Album creates one combined folder, and Keep input folder structure mirrors the opened folder and its subfolders.",
     ));
     let folder_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let folder_label = gtk::Label::new(Some("Folders"));
@@ -2197,7 +2197,7 @@ printf '%s' '{"format":{"format_name":"flac","duration":"1.0"},"streams":[{"code
     #[test]
     fn organization_layout_switches_between_default_patterns_only() {
         assert_eq!(
-            pattern_after_layout_change(naming::DEFAULT_PATTERN, FolderLayout::ArtistDashAlbum),
+            pattern_after_layout_change(naming::DEFAULT_PATTERN, FolderLayout::ArtistAlbumCombined),
             Some(naming::TRACK_TITLE_PATTERN)
         );
         assert_eq!(
@@ -2205,11 +2205,18 @@ printf '%s' '{"format":{"format_name":"flac","duration":"1.0"},"streams":[{"code
             Some(naming::DEFAULT_PATTERN)
         );
         assert_eq!(
+            pattern_after_layout_change(
+                naming::TRACK_TITLE_PATTERN,
+                FolderLayout::ArtistAlbumNested
+            ),
+            Some(naming::DEFAULT_PATTERN)
+        );
+        assert_eq!(
             pattern_after_layout_change(naming::DEFAULT_PATTERN, FolderLayout::Album),
             None
         );
         assert_eq!(
-            pattern_after_layout_change("{title}", FolderLayout::ArtistDashAlbum),
+            pattern_after_layout_change("{title}", FolderLayout::ArtistAlbumCombined),
             None
         );
     }

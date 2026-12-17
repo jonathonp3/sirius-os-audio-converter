@@ -13,15 +13,25 @@ Alcor converts audio between AAC, M4A (AAC or ALAC), MP3, FLAC, Ogg Vorbis,
 Opus and WAV. It is designed around high-quality, safe conversion:
 
 - Maximum-quality AAC-LC 320 kb/s preset
+- Opus 320 kb/s and Ogg Vorbis 320 kb/s presets alongside the maximum-quality
+  options
 - Lossless FLAC and ALAC output
 - Custom codec, bitrate, sample-rate, channel, and stream-copy settings
 - Audio extraction from M4V
 - Metadata and album-art preservation and editing
-- Flat, Album (various artists), Artist/Album, Artist - Album and input-folder
-  organization, filename patterns and output previews
+- Flat, Album (various artists), Artist/Album, Artist/Album + input subfolders,
+  Artist -- Album and input-folder organization, filename patterns and output
+  previews
 - Safe conflict handling that never overwrites silently
 - Queue progress, cancellation and retry
 - URL import through `yt-dlp`, preserving Opus/WebM without re-encoding
+
+## Presets
+
+Built-in presets include Maximum AAC-LC (320 kb/s), ALAC lossless, FLAC lossless,
+MP3 320 kb/s, Ogg Vorbis 320 kb/s, Ogg Vorbis 500 kb/s, Opus 320 kb/s, Opus
+maximum, WAV (PCM 16-bit), and Copy audio. Custom presets can be saved from any
+current conversion setup.
 
 ## Packaging
 
@@ -106,15 +116,20 @@ The folder layout can be chosen separately:
   `{track:02}. {artist} - {title}`
 - **Various artists — Album** —
   `Album/{track:02}. {artist} - {title}`
-- **Artist/Album** —
+- **Artist/Album** — two nested folders:
   `Artist/Album/{track:02}. {artist} - {title}`
-- **Artist - Album** —
-  `Artist - Album/{track:02}. {title}`
-- **Keep input folder structure** — mirror the folders of files added from a
-  folder
+- **Artist/Album + input subfolders** — tag folders, then the nested folders
+  inside the opened folder, for example
+  `Artist/Album/CD1/Tracks/{track:02}. {artist} - {title}`
+- **Artist -- Album** — one combined folder:
+  `Artist -- Album/{track:02}. {title}`
+- **Keep input folder structure** — mirror the opened folder and all its nested
+  folders, for example `Artist/Disc 1/tracks/...`
 
 Album and artist folder names come from tags, with `Unknown Album` and
-`Unknown Artist` fallbacks. Selecting the Artist - Album layout switches to its
+`Unknown Artist` fallbacks. The Artist/Album + input subfolders layout does not
+repeat the opened folder name; it appends only the folders beneath it.
+Selecting the Artist -- Album layout switches to its
 recommended `{track:02}. {title}` pattern when the current pattern is still one
 of the built-in defaults; a custom pattern is left alone.
 

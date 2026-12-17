@@ -327,8 +327,16 @@ pub fn builtin_presets() -> Vec<Preset> {
             settings: ConversionSettings::new(OutputFormat::Mp3, Some(320)),
         },
         Preset {
+            name: "Ogg Vorbis 320 kb/s".into(),
+            settings: ConversionSettings::new(OutputFormat::OggVorbis, Some(320)),
+        },
+        Preset {
             name: "Ogg Vorbis (max 500 kb/s)".into(),
             settings: ConversionSettings::new(OutputFormat::OggVorbis, Some(500)),
+        },
+        Preset {
+            name: "Opus 320 kb/s".into(),
+            settings: ConversionSettings::new(OutputFormat::Opus, Some(320)),
         },
         Preset {
             name: "Opus (maximum)".into(),
@@ -380,6 +388,19 @@ mod tests {
             audio_bitrate_kbps: Some(bitrate),
             ..SourceInfo::default()
         }
+    }
+
+    #[test]
+    fn includes_320_kbps_vorbis_and_opus_presets() {
+        let presets = builtin_presets();
+        assert!(presets.iter().any(|preset| {
+            preset.settings.format == OutputFormat::OggVorbis
+                && preset.settings.bitrate_kbps == Some(320)
+        }));
+        assert!(presets.iter().any(|preset| {
+            preset.settings.format == OutputFormat::Opus
+                && preset.settings.bitrate_kbps == Some(320)
+        }));
     }
 
     #[test]

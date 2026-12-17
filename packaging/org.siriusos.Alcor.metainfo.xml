@@ -10,7 +10,7 @@
   </developer>
   <description>
     <p>Alcor is the audio converter for Sirius OS. It converts individual files and batches between AAC, M4A (AAC or ALAC), MP3, FLAC, Ogg Vorbis, Opus and WAV, and extracts audio from M4V and other supported containers.</p>
-    <p>It includes maximum-quality AAC-LC 320 kb/s, lossless FLAC and ALAC, MP3 320 kb/s, Ogg Vorbis 500 kb/s, maximum Opus, WAV and copy-audio presets. Bitrate, sample rate, channel count, filename patterns and tag-based folder organization can be customized. Folder layouts include flat, Album for various-artists collections, Artist/Album, Artist - Album, and keeping the input folder structure.</p>
+    <p>It includes maximum-quality AAC-LC 320 kb/s, lossless FLAC and ALAC, MP3 320 kb/s, Ogg Vorbis 320 and 500 kb/s, Opus 320 and 512 kb/s, WAV and copy-audio presets. Bitrate, sample rate, channel count, filename patterns and tag-based folder organization can be customized. Folder layouts include flat, Album for various-artists collections, Artist/Album as two nested folders, Artist/Album plus nested input subfolders, Artist -- Album as one combined folder, and keeping the opened folder structure including its subfolders.</p>
     <p>Alcor preserves and edits tags and album art, previews planned output without converting, remembers custom presets, and offers Ask, Skip, Overwrite and Rename conflict handling so files are never overwritten silently. A queue supports progress, cancellation and retry. URL import uses yt-dlp and keeps Opus/WebM audio without re-encoding.</p>
     <p>At runtime Alcor prefers a capable host FFmpeg and falls back to the static FFmpeg bundled in the AppImage. URL import prefers a host yt-dlp and can use the bundled yt-dlp.</p>
   </description>
@@ -24,6 +24,9 @@
   </categories>
   <url type="homepage">https://github.com/jonathonp3/sirius-os-audio-converter</url>
   <releases>
+    <release version="0.3.0" date="2026-12-17">
+      <description><p>Adds Opus 320 kb/s and Ogg Vorbis 320 kb/s presets. Keep input folder structure now includes the opened folder and all nested subfolders. The single-folder combined layout is named Artist -- Album and remains separate from the two-folder Artist/Album layout. Artist/Album can also append nested input subfolders such as CD1/Tracks.</p></description>
+    </release>
     <release version="0.2.0" date="2026-12-17">
       <description><p>Adds the new default filename pattern and selectable folder layouts for flat output, various-artists Album folders, Artist/Album, Artist - Album and input-folder preservation. Copy audio can reorganize lossy files without another lossy encode.</p></description>
     </release>
