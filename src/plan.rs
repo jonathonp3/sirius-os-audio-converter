@@ -37,20 +37,16 @@ pub enum FolderLayout {
     Flat,
     Album,
     AlbumNested,
-    ArtistAlbum,
     ArtistAlbumNested,
-    ArtistAlbumCombined,
     Source,
 }
 
 impl FolderLayout {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 5] = [
         Self::Flat,
         Self::Album,
         Self::AlbumNested,
-        Self::ArtistAlbum,
         Self::ArtistAlbumNested,
-        Self::ArtistAlbumCombined,
         Self::Source,
     ];
 
@@ -59,17 +55,8 @@ impl FolderLayout {
             Self::Flat => "Flat — filename pattern only",
             Self::Album => "Various artists — Album",
             Self::AlbumNested => "Album + input subfolders",
-            Self::ArtistAlbum => "Artist/Album",
             Self::ArtistAlbumNested => "Artist/Album + input subfolders",
-            Self::ArtistAlbumCombined => "Artist -- Album",
             Self::Source => "Keep input folder structure",
-        }
-    }
-
-    pub fn recommended_pattern(self) -> &'static str {
-        match self {
-            Self::ArtistAlbumCombined => naming::TRACK_TITLE_PATTERN,
-            _ => naming::DEFAULT_PATTERN,
         }
     }
 }
@@ -339,19 +326,12 @@ pub fn plan_job(
                 directory.push(parent);
             }
         }
-        FolderLayout::ArtistAlbum => {
-            directory.push(naming::sanitize_component(artist));
-            directory.push(naming::sanitize_component(album));
-        }
         FolderLayout::ArtistAlbumNested => {
             directory.push(naming::sanitize_component(artist));
             directory.push(naming::sanitize_component(album));
             if let Some(parent) = source_relative_parent(job) {
                 directory.push(parent);
             }
-        }
-        FolderLayout::ArtistAlbumCombined => {
-            directory.push(naming::sanitize_component(&format!("{artist} -- {album}")));
         }
         FolderLayout::Source => {
             if let Source::File {
@@ -511,7 +491,7 @@ mod tests {
         let source = dir.path().join("input.m4v");
         std::fs::write(&source, b"x").unwrap();
         let mut output = settings(&dir.path().join("out"));
-        output.folder_layout = FolderLayout::ArtistAlbum;
+        output.folder_layout = FolderLayout::ArtistAlbumNested;
         let mut reserved = HashSet::new();
         let conversion = ConversionSettings::new(OutputFormat::Flac, None);
         let plan = plan_job(
@@ -539,7 +519,7 @@ mod tests {
     }
 
     #[test]
-    fn applies_album_and_artist_dash_album_layouts() {
+    fn applies_album_and_flat_layouts() {
         let dir = tempfile::tempdir().unwrap();
         let source = dir.path().join("input.m4v");
         std::fs::write(&source, b"x").unwrap();
@@ -564,27 +544,7 @@ mod tests {
                 .join("03. Artist - Song.flac")
         );
 
-        output.folder_layout = FolderLayout::ArtistAlbumCombined;
-        output.filename_pattern = naming::TRACK_TITLE_PATTERN.into();
-        let mut reserved = HashSet::new();
-        let plan = plan_job(
-            &job(&source, None),
-            &conversion,
-            &output,
-            ConflictPolicy::Ask,
-            &mut reserved,
-        )
-        .unwrap();
-        assert_eq!(
-            plan.target,
-            dir.path()
-                .join("out")
-                .join("Artist -- Album")
-                .join("03. Song.flac")
-        );
-
         output.folder_layout = FolderLayout::Flat;
-        output.filename_pattern = naming::DEFAULT_PATTERN.into();
         let mut reserved = HashSet::new();
         let plan = plan_job(
             &job(&source, None),
@@ -751,6 +711,24 @@ mod tests {
                     .join("Album")
                     .join("Disc 2")
                     .join("03. Artist - Song.flac"),
+            ]
+        );
+    }
+
+    #[test]
+    fn folder_layout_options_are_the_remaining_tag_modes() {
+        let labels: Vec<&str> = FolderLayout::ALL
+            .iter()
+            .map(|layout| layout.label())
+            .collect();
+        assert_eq!(
+            labels,
+            vec![
+                "Flat — filename pattern only",
+                "Various artists — Album",
+                "Album + input subfolders",
+                "Artist/Album + input subfolders",
+                "Keep input folder structure",
             ]
         );
     }

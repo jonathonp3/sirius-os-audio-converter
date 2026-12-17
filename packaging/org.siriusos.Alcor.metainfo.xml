@@ -10,7 +10,7 @@
   </developer>
   <description>
     <p>Alcor is the audio converter for Sirius OS. It converts individual files and batches between AAC, M4A (AAC or ALAC), MP3, FLAC, Ogg Vorbis, Opus and WAV, and extracts audio from M4V and other supported containers.</p>
-    <p>It includes maximum-quality AAC-LC 320 kb/s, lossless FLAC and ALAC, MP3 320 kb/s, Ogg Vorbis 320 and 500 kb/s, Opus 320 and 512 kb/s, WAV and copy-audio presets. Bitrate, sample rate, channel count, filename patterns and tag-based folder organization can be customized. Folder layouts include flat, Album for various-artists collections, Album plus nested input subfolders, Artist/Album as two nested folders, Artist/Album plus nested input subfolders, Artist -- Album as one combined folder, and keeping the opened folder structure including its subfolders.</p>
+    <p>It includes AAC-LC 256 kb/s and max 320 kb/s, lossless FLAC and ALAC, MP3 320 kb/s, Ogg Vorbis 320 and 500 kb/s, Opus 320 and 512 kb/s, WAV and copy-audio presets. Bitrate, sample rate, channel count, filename patterns and tag-based folder organization can be customized. Folder layouts include flat, Album for various-artists collections, Album plus nested input subfolders, Artist/Album plus nested input subfolders, and keeping the opened folder structure including its subfolders.</p>
     <p>Alcor preserves and edits tags and album art, previews planned output without converting, remembers custom presets, and offers Ask, Skip, Overwrite and Rename conflict handling so files are never overwritten silently. A queue supports progress, cancellation and retry. URL import uses yt-dlp and keeps Opus/WebM audio without re-encoding.</p>
     <p>At runtime Alcor prefers a capable host FFmpeg and falls back to the static FFmpeg bundled in the AppImage. URL import prefers a host yt-dlp and can use the bundled yt-dlp.</p>
   </description>
@@ -24,6 +24,9 @@
   </categories>
   <url type="homepage">https://github.com/jonathonp3/sirius-os-audio-converter</url>
   <releases>
+    <release version="0.5.0" date="2026-12-17">
+      <description><p>Adds the AAC-LC 256 kb/s preset, renames the AAC-LC maximum preset to AAC-LC (max 320 kb/s), and caps AAC bitrate at 320 kb/s. Removes the standalone Artist/Album and Artist -- Album layouts; the combined Album/Artist layouts with input subfolders remain.</p></description>
+    </release>
     <release version="0.4.0" date="2026-12-17">
       <description><p>Adds the Album + input subfolders layout. Combined tag and input-folder modes now use the actual nested folders such as Disc 1 without adding an extra directory level.</p></description>
     </release>

@@ -187,17 +187,6 @@ fn probe_with_fallback(backend: &Backend, path: &Path) -> Result<SourceInfo> {
     }
 }
 
-fn pattern_after_layout_change(current: &str, layout: FolderLayout) -> Option<&'static str> {
-    let current = current.trim();
-    if current == naming::DEFAULT_PATTERN || current == naming::TRACK_TITLE_PATTERN {
-        let recommended = layout.recommended_pattern();
-        if current != recommended {
-            return Some(recommended);
-        }
-    }
-    None
-}
-
 fn load_file_job(
     backend: &Backend,
     id: u64,
@@ -783,23 +772,6 @@ impl App {
     fn on_output_control_changed(&self) {
         if self.guard.get() {
             return;
-        }
-        self.update_details();
-    }
-
-    fn on_folder_layout_changed(&self) {
-        if self.guard.get() {
-            return;
-        }
-        let layout = FolderLayout::ALL
-            .get(self.folder_layout_dropdown.selected() as usize)
-            .copied()
-            .unwrap_or_default();
-        let current = self.pattern_entry.text().trim().to_string();
-        if let Some(recommended) = pattern_after_layout_change(&current, layout) {
-            self.guard.set(true);
-            self.pattern_entry.set_text(recommended);
-            self.guard.set(false);
         }
         self.update_details();
     }
@@ -1798,7 +1770,7 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     let folder_layout_dropdown = gtk::DropDown::from_strings(&folder_labels);
     folder_layout_dropdown.set_hexpand(true);
     folder_layout_dropdown.set_tooltip_text(Some(
-        "Flat uses the filename pattern only. Various artists groups by album name. Various artists and Artist/Album create tag folders, Album + input subfolders and Artist/Album + input subfolders append source subfolders, Artist -- Album creates one combined folder, and Keep input folder structure mirrors the opened folder and its subfolders.",
+        "Flat uses the filename pattern only. Various artists groups by album name. Album + input subfolders and Artist/Album + input subfolders append source subfolders, and Keep input folder structure mirrors the opened folder and its subfolders.",
     ));
     let folder_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let folder_label = gtk::Label::new(Some("Folders"));
@@ -2104,7 +2076,7 @@ fn wire_signals(
     {
         let u = app.clone();
         app.folder_layout_dropdown
-            .connect_selected_notify(move |_| u.on_folder_layout_changed());
+            .connect_selected_notify(move |_| u.on_output_control_changed());
     }
     {
         let u = app.clone();
@@ -2192,32 +2164,5 @@ printf '%s' '{"format":{"format_name":"flac","duration":"1.0"},"streams":[{"code
         let info = probe_with_fallback(&backend, Path::new("input.flac")).unwrap();
         assert_eq!(info.audio_codec.as_deref(), Some("flac"));
         assert_eq!(info.channels, Some(2));
-    }
-
-    #[test]
-    fn organization_layout_switches_between_default_patterns_only() {
-        assert_eq!(
-            pattern_after_layout_change(naming::DEFAULT_PATTERN, FolderLayout::ArtistAlbumCombined),
-            Some(naming::TRACK_TITLE_PATTERN)
-        );
-        assert_eq!(
-            pattern_after_layout_change(naming::TRACK_TITLE_PATTERN, FolderLayout::Flat),
-            Some(naming::DEFAULT_PATTERN)
-        );
-        assert_eq!(
-            pattern_after_layout_change(
-                naming::TRACK_TITLE_PATTERN,
-                FolderLayout::ArtistAlbumNested
-            ),
-            Some(naming::DEFAULT_PATTERN)
-        );
-        assert_eq!(
-            pattern_after_layout_change(naming::DEFAULT_PATTERN, FolderLayout::Album),
-            None
-        );
-        assert_eq!(
-            pattern_after_layout_change("{title}", FolderLayout::ArtistAlbumCombined),
-            None
-        );
     }
 }

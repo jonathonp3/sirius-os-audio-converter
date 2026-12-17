@@ -102,7 +102,7 @@ impl OutputFormat {
 
     pub fn bitrate_limits(self) -> Option<(u32, u32)> {
         match self {
-            Self::AacM4a => Some((8, 512)),
+            Self::AacM4a => Some((8, 320)),
             Self::Mp3 => Some((32, 320)),
             Self::OggVorbis => Some((45, 500)),
             Self::Opus => Some((6, 512)),
@@ -311,8 +311,12 @@ pub struct Preset {
 pub fn builtin_presets() -> Vec<Preset> {
     vec![
         Preset {
-            name: "Maximum AAC-LC (320 kb/s)".into(),
+            name: "AAC-LC (max 320 kb/s)".into(),
             settings: ConversionSettings::new(OutputFormat::AacM4a, Some(320)),
+        },
+        Preset {
+            name: "AAC-LC 256 kb/s".into(),
+            settings: ConversionSettings::new(OutputFormat::AacM4a, Some(256)),
         },
         Preset {
             name: "ALAC (M4A, lossless)".into(),
@@ -339,7 +343,7 @@ pub fn builtin_presets() -> Vec<Preset> {
             settings: ConversionSettings::new(OutputFormat::Opus, Some(320)),
         },
         Preset {
-            name: "Opus (maximum)".into(),
+            name: "Opus (max 512 kb/s)".into(),
             settings: ConversionSettings::new(OutputFormat::Opus, Some(512)),
         },
         Preset {
@@ -404,6 +408,26 @@ mod tests {
     }
 
     #[test]
+    fn includes_requested_aac_presets_and_caps_aac_at_320() {
+        let presets = builtin_presets();
+        assert!(presets.iter().any(|preset| {
+            preset.name == "AAC-LC (max 320 kb/s)"
+                && preset.settings.format == OutputFormat::AacM4a
+                && preset.settings.bitrate_kbps == Some(320)
+        }));
+        assert!(presets.iter().any(|preset| {
+            preset.name == "AAC-LC 256 kb/s"
+                && preset.settings.format == OutputFormat::AacM4a
+                && preset.settings.bitrate_kbps == Some(256)
+        }));
+        assert!(
+            ConversionSettings::new(OutputFormat::AacM4a, Some(321))
+                .validate()
+                .is_err()
+        );
+    }
+
+    #[test]
     fn presets_validate() {
         for preset in builtin_presets() {
             preset.settings.validate().unwrap();
@@ -462,6 +486,9 @@ mod tests {
         let mut settings = ConversionSettings::new(OutputFormat::OggVorbis, Some(501));
         assert!(settings.validate().is_err());
         settings.format = OutputFormat::Mp3;
+        settings.bitrate_kbps = Some(321);
+        assert!(settings.validate().is_err());
+        settings.format = OutputFormat::AacM4a;
         settings.bitrate_kbps = Some(321);
         assert!(settings.validate().is_err());
     }

@@ -3,7 +3,6 @@ use anyhow::{Result, bail};
 use crate::metadata::{Field, TagValues};
 
 pub const DEFAULT_PATTERN: &str = "{track:02}. {artist} - {title}";
-pub const TRACK_TITLE_PATTERN: &str = "{track:02}. {title}";
 
 #[derive(Clone, Debug)]
 enum Part {
@@ -137,10 +136,6 @@ mod tests {
         assert_eq!(
             render(DEFAULT_PATTERN, &values, "ignored").unwrap(),
             "03. Artist - Song"
-        );
-        assert_eq!(
-            render(TRACK_TITLE_PATTERN, &values, "ignored").unwrap(),
-            "03. Song"
         );
         assert_eq!(
             render("{filename}", &values, "original").unwrap(),
