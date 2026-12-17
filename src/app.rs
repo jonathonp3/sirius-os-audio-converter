@@ -1798,7 +1798,7 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     let folder_layout_dropdown = gtk::DropDown::from_strings(&folder_labels);
     folder_layout_dropdown.set_hexpand(true);
     folder_layout_dropdown.set_tooltip_text(Some(
-        "Flat uses the filename pattern only. Various artists groups by album name. Artist/Album creates two nested folders, Artist/Album + input subfolders appends source subfolders, Artist -- Album creates one combined folder, and Keep input folder structure mirrors the opened folder and its subfolders.",
+        "Flat uses the filename pattern only. Various artists groups by album name. Various artists and Artist/Album create tag folders, Album + input subfolders and Artist/Album + input subfolders append source subfolders, Artist -- Album creates one combined folder, and Keep input folder structure mirrors the opened folder and its subfolders.",
     ));
     let folder_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let folder_label = gtk::Label::new(Some("Folders"));

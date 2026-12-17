@@ -36,6 +36,7 @@ pub enum FolderLayout {
     #[default]
     Flat,
     Album,
+    AlbumNested,
     ArtistAlbum,
     ArtistAlbumNested,
     ArtistAlbumCombined,
@@ -43,9 +44,10 @@ pub enum FolderLayout {
 }
 
 impl FolderLayout {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Flat,
         Self::Album,
+        Self::AlbumNested,
         Self::ArtistAlbum,
         Self::ArtistAlbumNested,
         Self::ArtistAlbumCombined,
@@ -56,6 +58,7 @@ impl FolderLayout {
         match self {
             Self::Flat => "Flat — filename pattern only",
             Self::Album => "Various artists — Album",
+            Self::AlbumNested => "Album + input subfolders",
             Self::ArtistAlbum => "Artist/Album",
             Self::ArtistAlbumNested => "Artist/Album + input subfolders",
             Self::ArtistAlbumCombined => "Artist -- Album",
@@ -220,6 +223,21 @@ impl PlannedOutput {
     }
 }
 
+fn source_relative_parent(job: &Job) -> Option<&Path> {
+    if let Source::File {
+        path,
+        root: Some(root),
+    } = &job.source
+    {
+        path.strip_prefix(root)
+            .ok()
+            .and_then(|relative| relative.parent())
+            .filter(|parent| !parent.as_os_str().is_empty())
+    } else {
+        None
+    }
+}
+
 pub fn plan_job(
     job: &Job,
     conversion: &ConversionSettings,
@@ -315,6 +333,12 @@ pub fn plan_job(
         FolderLayout::Album => {
             directory.push(naming::sanitize_component(album));
         }
+        FolderLayout::AlbumNested => {
+            directory.push(naming::sanitize_component(album));
+            if let Some(parent) = source_relative_parent(job) {
+                directory.push(parent);
+            }
+        }
         FolderLayout::ArtistAlbum => {
             directory.push(naming::sanitize_component(artist));
             directory.push(naming::sanitize_component(album));
@@ -322,18 +346,8 @@ pub fn plan_job(
         FolderLayout::ArtistAlbumNested => {
             directory.push(naming::sanitize_component(artist));
             directory.push(naming::sanitize_component(album));
-            if let Source::File {
-                path,
-                root: Some(root),
-            } = &job.source
-            {
-                if let Ok(relative) = path.strip_prefix(root) {
-                    if let Some(parent) = relative.parent() {
-                        if !parent.as_os_str().is_empty() {
-                            directory.push(parent);
-                        }
-                    }
-                }
+            if let Some(parent) = source_relative_parent(job) {
+                directory.push(parent);
             }
         }
         FolderLayout::ArtistAlbumCombined => {
@@ -345,14 +359,12 @@ pub fn plan_job(
                 root: Some(root),
             } = &job.source
             {
-                if let Ok(relative) = path.strip_prefix(root) {
+                if path.strip_prefix(root).is_ok() {
                     if let Some(name) = root.file_name() {
                         directory.push(name);
                     }
-                    if let Some(parent) = relative.parent() {
-                        if !parent.as_os_str().is_empty() {
-                            directory.push(parent);
-                        }
+                    if let Some(parent) = source_relative_parent(job) {
+                        directory.push(parent);
                     }
                 }
             }
@@ -631,7 +643,7 @@ mod tests {
         let mut reserved = HashSet::new();
         let mut targets = Vec::new();
         for disc in ["Disc 1", "Disc 2"] {
-            let source = root.join(disc).join("tracks").join("track.m4v");
+            let source = root.join(disc).join("track.m4v");
             std::fs::create_dir_all(source.parent().unwrap()).unwrap();
             std::fs::write(&source, b"x").unwrap();
             let plan = plan_job(
@@ -651,13 +663,11 @@ mod tests {
                     .join("out")
                     .join("Artist")
                     .join("Disc 1")
-                    .join("tracks")
                     .join("03. Artist - Song.flac"),
                 dir.path()
                     .join("out")
                     .join("Artist")
                     .join("Disc 2")
-                    .join("tracks")
                     .join("03. Artist - Song.flac"),
             ]
         );
@@ -672,8 +682,8 @@ mod tests {
         let conversion = ConversionSettings::new(OutputFormat::Flac, None);
         let mut reserved = HashSet::new();
         let mut targets = Vec::new();
-        for disc in ["CD1", "CD2"] {
-            let source = root.join(disc).join("Tracks").join("track.m4v");
+        for disc in ["Disc 1", "Disc 2"] {
+            let source = root.join(disc).join("track.m4v");
             std::fs::create_dir_all(source.parent().unwrap()).unwrap();
             std::fs::write(&source, b"x").unwrap();
             let plan = plan_job(
@@ -693,15 +703,53 @@ mod tests {
                     .join("out")
                     .join("Artist")
                     .join("Album")
-                    .join("CD1")
-                    .join("Tracks")
+                    .join("Disc 1")
                     .join("03. Artist - Song.flac"),
                 dir.path()
                     .join("out")
                     .join("Artist")
                     .join("Album")
-                    .join("CD2")
-                    .join("Tracks")
+                    .join("Disc 2")
+                    .join("03. Artist - Song.flac"),
+            ]
+        );
+    }
+
+    #[test]
+    fn album_layout_can_include_nested_input_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Opened Album");
+        let mut output = settings(&dir.path().join("out"));
+        output.folder_layout = FolderLayout::AlbumNested;
+        let conversion = ConversionSettings::new(OutputFormat::Flac, None);
+        let mut reserved = HashSet::new();
+        let mut targets = Vec::new();
+        for disc in ["Disc 1", "Disc 2"] {
+            let source = root.join(disc).join("track.m4v");
+            std::fs::create_dir_all(source.parent().unwrap()).unwrap();
+            std::fs::write(&source, b"x").unwrap();
+            let plan = plan_job(
+                &job(&source, Some(root.clone())),
+                &conversion,
+                &output,
+                ConflictPolicy::Ask,
+                &mut reserved,
+            )
+            .unwrap();
+            targets.push(plan.target);
+        }
+        assert_eq!(
+            targets,
+            vec![
+                dir.path()
+                    .join("out")
+                    .join("Album")
+                    .join("Disc 1")
+                    .join("03. Artist - Song.flac"),
+                dir.path()
+                    .join("out")
+                    .join("Album")
+                    .join("Disc 2")
                     .join("03. Artist - Song.flac"),
             ]
         );

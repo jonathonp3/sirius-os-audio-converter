@@ -19,9 +19,9 @@ Opus and WAV. It is designed around high-quality, safe conversion:
 - Custom codec, bitrate, sample-rate, channel, and stream-copy settings
 - Audio extraction from M4V
 - Metadata and album-art preservation and editing
-- Flat, Album (various artists), Artist/Album, Artist/Album + input subfolders,
-  Artist -- Album and input-folder organization, filename patterns and output
-  previews
+- Flat, Album (various artists), Album + input subfolders, Artist/Album,
+  Artist/Album + input subfolders, Artist -- Album and input-folder
+  organization, filename patterns and output previews
 - Safe conflict handling that never overwrites silently
 - Queue progress, cancellation and retry
 - URL import through `yt-dlp`, preserving Opus/WebM without re-encoding
@@ -116,20 +116,22 @@ The folder layout can be chosen separately:
   `{track:02}. {artist} - {title}`
 - **Various artists — Album** —
   `Album/{track:02}. {artist} - {title}`
+- **Album + input subfolders** — album tag folder, then the nested input
+  folders, for example `Album/Disc 1/{track:02}. {artist} - {title}`
 - **Artist/Album** — two nested folders:
   `Artist/Album/{track:02}. {artist} - {title}`
 - **Artist/Album + input subfolders** — tag folders, then the nested folders
   inside the opened folder, for example
-  `Artist/Album/CD1/Tracks/{track:02}. {artist} - {title}`
+  `Artist/Album/Disc 1/{track:02}. {artist} - {title}`
 - **Artist -- Album** — one combined folder:
   `Artist -- Album/{track:02}. {title}`
 - **Keep input folder structure** — mirror the opened folder and all its nested
-  folders, for example `Artist/Disc 1/tracks/...`
+  folders, for example `Artist/Disc 1/...`
 
 Album and artist folder names come from tags, with `Unknown Album` and
-`Unknown Artist` fallbacks. The Artist/Album + input subfolders layout does not
-repeat the opened folder name; it appends only the folders beneath it.
-Selecting the Artist -- Album layout switches to its
+`Unknown Artist` fallbacks. The Album + input subfolders and Artist/Album +
+input subfolders layouts do not repeat the opened folder name; they append only
+the folders beneath it. Selecting the Artist -- Album layout switches to its
 recommended `{track:02}. {title}` pattern when the current pattern is still one
 of the built-in defaults; a custom pattern is left alone.
 
