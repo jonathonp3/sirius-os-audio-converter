@@ -54,7 +54,11 @@ FFmpeg/FFprobe and standalone yt-dlp as fallbacks.
 
 ## Install the AppImage
 
-Download the latest `Alcor-<version>.AppImage` from the
+Gearlever is the supported way to install and update Alcor. See
+[docs/gearlever-releases.md](docs/gearlever-releases.md) for the release
+contract and update procedure.
+
+For manual testing, download the latest `Alcor-<version>.AppImage` from the
 [GitHub release](https://github.com/jonathonp3/sirius-os-audio-converter/releases/latest),
 make it executable, and run it:
 
