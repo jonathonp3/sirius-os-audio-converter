@@ -26,14 +26,8 @@ pub fn open(app: Rc<App>, job_id: u64) {
             return;
         }
     };
-    let window = gtk::Window::builder()
-        .title("Tags and album art")
-        .transient_for(&app.window)
-        .modal(true)
-        .default_width(720)
-        .default_height(760)
-        .build();
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    let (window, content) = dialogs::window(&app.window, "Tags and album art", 720, 760);
+    content.set_spacing(10);
     content.set_margin_top(18);
     content.set_margin_bottom(18);
     content.set_margin_start(18);
@@ -59,13 +53,19 @@ pub fn open(app: Rc<App>, job_id: u64) {
     let cover_info = gtk::Label::new(None);
     cover_info.set_xalign(0.0);
     cover_info.add_css_class("dim-label");
-    let choose = gtk::Button::with_label("Choose image…");
-    let remove = gtk::Button::with_label("Remove cover");
+    let choose = gtk::Button::from_icon_name("image-x-generic-symbolic");
+    choose.add_css_class("flat");
+    choose.set_tooltip_text(Some("Choose image…"));
+    let remove = gtk::Button::from_icon_name("user-trash-symbolic");
+    remove.add_css_class("flat");
+    remove.set_tooltip_text(Some("Remove cover"));
+    let cover_actions = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    cover_actions.append(&choose);
+    cover_actions.append(&remove);
     let cover_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
     cover_box.append(&picture);
     cover_box.append(&cover_info);
-    cover_box.append(&choose);
-    cover_box.append(&remove);
+    cover_box.append(&cover_actions);
     cover_box.set_size_request(180, -1);
     let fields_grid = gtk::Grid::new();
     fields_grid.set_column_spacing(18);
@@ -175,7 +175,6 @@ pub fn open(app: Rc<App>, job_id: u64) {
     buttons.append(&cancel);
     buttons.append(&apply);
     content.append(&buttons);
-    window.set_child(Some(&content));
     {
         let close_window = window.clone();
         cancel.connect_clicked(move |_| close_window.close());

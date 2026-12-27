@@ -7,16 +7,12 @@ use gtk::prelude::*;
 use gtk4 as gtk;
 
 use crate::app::App;
+use crate::dialogs;
 use alcor::formats::UrlOutput;
 
 pub fn open(app: Rc<App>) {
-    let window = gtk::Window::builder()
-        .title("Import from URL")
-        .transient_for(&app.window)
-        .modal(true)
-        .default_width(620)
-        .build();
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    let (window, content) = dialogs::window(&app.window, "Import from URL", 620, -1);
+    content.set_spacing(12);
     content.set_margin_top(18);
     content.set_margin_bottom(18);
     content.set_margin_start(18);
@@ -51,7 +47,6 @@ pub fn open(app: Rc<App>) {
     buttons.append(&cancel);
     buttons.append(&add);
     content.append(&buttons);
-    window.set_child(Some(&content));
     {
         let close_window = window.clone();
         cancel.connect_clicked(move |_| close_window.close());

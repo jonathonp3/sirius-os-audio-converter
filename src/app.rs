@@ -1166,14 +1166,8 @@ impl App {
                 }
             }
         }
-        let window = gtk::Window::builder()
-            .title("Preview / dry run")
-            .transient_for(&self.window)
-            .modal(true)
-            .default_width(820)
-            .default_height(620)
-            .build();
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        let (window, content) = dialogs::window(&self.window, "Preview / dry run", 820, 620);
+        content.set_spacing(12);
         content.set_margin_top(16);
         content.set_margin_bottom(16);
         content.set_margin_start(16);
@@ -1187,13 +1181,7 @@ impl App {
         scroll.set_vexpand(true);
         scroll.set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
         scroll.set_child(Some(&label));
-        let close = gtk::Button::with_label("Close");
-        close.set_halign(gtk::Align::End);
-        let close_window = window.clone();
-        close.connect_clicked(move |_| close_window.close());
         content.append(&scroll);
-        content.append(&close);
-        window.set_child(Some(&content));
         window.present();
     }
 
@@ -1622,11 +1610,11 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     window.set_size_request(1000, 650);
 
     let header = adw::HeaderBar::new();
-    let title = gtk::Label::new(Some("Alcor"));
-    title.add_css_class("title");
+    let title = adw::WindowTitle::new("Alcor", "Audio converter");
     header.set_title_widget(Some(&title));
     let add_button = gtk::MenuButton::new();
-    add_button.set_label("Add");
+    add_button.set_icon_name("list-add-symbolic");
+    add_button.set_tooltip_text(Some("Add files, a folder, or a URL"));
     let add_popover = gtk::Popover::new();
     let add_menu = gtk::Box::new(gtk::Orientation::Vertical, 4);
     add_menu.set_margin_top(6);
@@ -1639,12 +1627,18 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     add_menu.append(&add_files_button);
     add_menu.append(&add_folder_button);
     add_menu.append(&add_url_button);
+    for button in [&add_files_button, &add_folder_button, &add_url_button] {
+        button.add_css_class("flat");
+        button.set_halign(gtk::Align::Fill);
+    }
     add_popover.set_child(Some(&add_menu));
     add_button.set_popover(Some(&add_popover));
-    let preview_button = gtk::Button::with_label("Preview / Dry run");
+    let preview_button = gtk::Button::from_icon_name("view-reveal-symbolic");
+    preview_button.set_tooltip_text(Some("Preview / dry run"));
     let convert_button = gtk::Button::with_label("Convert");
     convert_button.add_css_class("suggested-action");
-    let cancel_button = gtk::Button::with_label("Cancel");
+    let cancel_button = gtk::Button::from_icon_name("process-stop-symbolic");
+    cancel_button.set_tooltip_text(Some("Cancel"));
     cancel_button.set_sensitive(false);
     header.pack_start(&add_button);
     header.pack_end(&cancel_button);
@@ -1675,9 +1669,15 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     count_label.set_xalign(0.0);
     count_label.add_css_class("dim-label");
     let file_buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    let remove_button = gtk::Button::with_label("Remove");
-    let clear_button = gtk::Button::with_label("Clear");
-    let retry_button = gtk::Button::with_label("Retry failed");
+    let remove_button = gtk::Button::from_icon_name("list-remove-symbolic");
+    remove_button.add_css_class("flat");
+    remove_button.set_tooltip_text(Some("Remove selected files"));
+    let clear_button = gtk::Button::from_icon_name("edit-clear-all-symbolic");
+    clear_button.add_css_class("flat");
+    clear_button.set_tooltip_text(Some("Clear the conversion queue"));
+    let retry_button = gtk::Button::from_icon_name("view-refresh-symbolic");
+    retry_button.add_css_class("flat");
+    retry_button.set_tooltip_text(Some("Retry failed conversions"));
     remove_button.set_sensitive(false);
     clear_button.set_sensitive(false);
     retry_button.set_sensitive(false);
@@ -1857,10 +1857,10 @@ pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
     backend_label.set_tooltip_text(Some(&backend.summary()));
     footer.append(&status_label);
     footer.append(&backend_label);
-    root.append(&footer);
     let toolbar = adw::ToolbarView::new();
     toolbar.add_top_bar(&header);
     toolbar.set_content(Some(&root));
+    toolbar.add_bottom_bar(&footer);
     window.set_content(Some(&toolbar));
 
     let app = Rc::new(App {

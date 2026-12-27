@@ -7,7 +7,7 @@ Alcor is the companion of Mizar in Ursa Major and part of a multiple-star
 system. The name fits the Sirius OS star naming family and keeps the converter
 distinct from the Orion names and Mira.
 
-**Download:** [Alcor 0.5.0 AppImage](https://github.com/jonathonp3/sirius-os-audio-converter/releases/download/latest/Alcor-0.5.0.AppImage) · [Latest release](https://github.com/jonathonp3/sirius-os-audio-converter/releases/tag/latest)
+**Download:** [Alcor 0.5.1 AppImage](https://github.com/jonathonp3/sirius-os-audio-converter/releases/download/latest/Alcor-0.5.1.AppImage) · [Latest release](https://github.com/jonathonp3/sirius-os-audio-converter/releases/tag/latest)
 
 ## Purpose
 
