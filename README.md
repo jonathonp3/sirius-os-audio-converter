@@ -9,6 +9,10 @@ distinct from the Orion names and Mira.
 
 **Download:** [Alcor 0.5.1 AppImage](https://github.com/jonathonp3/sirius-os-audio-converter/releases/download/latest/Alcor-0.5.1.AppImage) · [Latest release](https://github.com/jonathonp3/sirius-os-audio-converter/releases/tag/latest)
 
+## Screenshot
+
+![Alcor main window](screenshots/alcor.png)
+
 ## Purpose
 
 Alcor converts audio between AAC, M4A (AAC or ALAC), MP3, FLAC, Ogg Vorbis,
