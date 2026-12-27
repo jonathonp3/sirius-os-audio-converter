@@ -25,7 +25,7 @@
   <url type="homepage">https://github.com/jonathonp3/sirius-os-audio-converter</url>
   <releases>
     <release version="0.5.1" date="2026-12-27">
-      <description><p>Modernize the GNOME interface with icon-only header and queue actions, native confirmations, windows and About-style dialogs, compact cover-art controls, and a bottom status bar.</p></description>
+      <description><p>Modernize the GNOME interface with icon-only header and queue actions, native confirmation and prompt dialogs, native secondary window chrome, compact cover-art controls, and a bottom status bar.</p></description>
     </release>
     <release version="0.5.0" date="2026-12-17">
       <description><p>Adds the AAC-LC 256 kb/s preset, renames the AAC-LC maximum preset to AAC-LC (max 320 kb/s), and caps AAC bitrate at 320 kb/s. Removes the standalone Artist/Album and Artist -- Album layouts; the combined Album/Artist layouts with input subfolders remain.</p></description>
