@@ -7,7 +7,7 @@ Alcor is the companion of Mizar in Ursa Major and part of a multiple-star
 system. The name fits the Sirius OS star naming family and keeps the converter
 distinct from the Orion names and Mira.
 
-**Download:** [Alcor 0.5.1 AppImage](https://github.com/jonathonp3/sirius-os-audio-converter/releases/download/latest/Alcor-0.5.1.AppImage) · [Latest release](https://github.com/jonathonp3/sirius-os-audio-converter/releases/tag/latest)
+**Download:** [Alcor 0.5.2 AppImage](https://github.com/jonathonp3/sirius-os-audio-converter/releases/download/latest/Alcor-0.5.2.AppImage) · [Latest release](https://github.com/jonathonp3/sirius-os-audio-converter/releases/tag/latest)
 
 ## Screenshot
 
@@ -49,6 +49,11 @@ bundled copy.
 The AppImage uses the host GTK4 (4.12 or newer) and libadwaita (1.4 or newer)
 libraries, consistent with the other Sirius OS apps. The AppImage bundles static
 FFmpeg/FFprobe and standalone yt-dlp as fallbacks.
+
+The AppImage is built in GitHub Actions inside a Fedora 45 container using
+Fedora's GTK4/libadwaita development packages and `ffmpeg-free` for the
+conversion tests. The installed AppImage still uses the host GTK4 and FFmpeg
+when available, with the bundled static tools as fallbacks.
 
 ## App identity
 

@@ -24,6 +24,9 @@
   </categories>
   <url type="homepage">https://github.com/jonathonp3/sirius-os-audio-converter</url>
   <releases>
+    <release version="0.5.2" date="2026-12-29">
+      <description><p>Build the AppImage in a Fedora 45 container with Fedora's GTK4, libadwaita, and FFmpeg packages so the binary matches the Fedora runtime stack.</p></description>
+    </release>
     <release version="0.5.1" date="2026-12-27">
       <description><p>Modernize the GNOME interface with icon-only header and queue actions, native confirmation and prompt dialogs, native secondary window chrome, compact cover-art controls, and a bottom status bar.</p></description>
     </release>

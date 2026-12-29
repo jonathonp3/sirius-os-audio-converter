@@ -15,15 +15,17 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    # Keep this in sync with the BlueBuild Fedora release.
+    container: registry.fedoraproject.org/fedora:45
     steps:
       - uses: actions/checkout@v4
-      - name: Install build dependencies
+      - name: Install Fedora build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-4-dev libadwaita-1-dev pkg-config \
-            build-essential zsync git curl ca-certificates xz-utils ffmpeg
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+          dnf install -y \
+            gtk4-devel libadwaita-devel pkgconf-pkg-config \
+            gcc gcc-c++ make cargo rust \
+            zsync git curl ca-certificates gh file squashfs-tools \
+            tar xz ffmpeg-free
       - run: cargo test --locked
       - run: cargo build --release --locked
       - run: bash packaging/package-appimage.sh
@@ -48,6 +50,7 @@ jobs:
       - name: Prune older Alcor assets
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           for asset in $(gh release view latest --json assets --jq '.assets[].name'); do
