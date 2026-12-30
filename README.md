@@ -69,6 +69,22 @@ Gearlever is the supported way to install and update Alcor. See
 [docs/gearlever-releases.md](docs/gearlever-releases.md) for the release
 contract and update procedure.
 
+### COPR RPM (Wolf-OS)
+
+Alcor is also available as the `sirius-os-audio-converter` COPR package:
+
+```bash
+sudo curl -Lo /etc/yum.repos.d/_copr_jonathonp3-sirius-os.repo \
+  "https://copr.fedorainfracloud.org/coprs/jonathonp3/sirius-os/repo/fedora-$(rpm -E %fedora)/jonathonp3-sirius-os-fedora-$(rpm -E %fedora).repo"
+sudo rpm-ostree install sirius-os-audio-converter
+sudo systemctl reboot
+```
+
+The RPM uses the system `ffmpeg`/`ffprobe` and `yt-dlp` packages instead of
+bundling static tools. Release tags are `v<version>`; pushing a tag builds an
+SRPM with vendored Cargo dependencies, submits it to COPR, and attaches it to
+a draft GitHub release.
+
 For manual testing, download the latest `Alcor-<version>.AppImage` from the
 [GitHub release](https://github.com/jonathonp3/sirius-os-audio-converter/releases/latest),
 make it executable, and run it:
