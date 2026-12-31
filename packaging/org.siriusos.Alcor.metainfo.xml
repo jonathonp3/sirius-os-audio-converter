@@ -24,6 +24,9 @@
   </categories>
   <url type="homepage">https://github.com/jonathonp3/sirius-os-audio-converter</url>
   <releases>
+    <release version="0.5.3" date="2026-12-31">
+      <description><p>Follow GNOME's gtk-theme and light/dark mode with the bundled Sweet and Space-dark libadwaita color overlays, with per-user theme file overrides.</p></description>
+    </release>
     <release version="0.5.2" date="2026-12-29">
       <description><p>Build the AppImage in a Fedora 45 container with Fedora's GTK4, libadwaita, and FFmpeg packages so the binary matches the Fedora runtime stack.</p></description>
     </release>

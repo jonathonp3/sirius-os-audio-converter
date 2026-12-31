@@ -1580,6 +1580,7 @@ fn show_backend_error(application: &adw::Application, error: &anyhow::Error) {
 }
 
 pub fn build_ui(application: &adw::Application, initial_paths: Vec<PathBuf>) {
+    crate::system_theme::install();
     let backend = match Backend::detect() {
         Ok(backend) => backend,
         Err(error) => {

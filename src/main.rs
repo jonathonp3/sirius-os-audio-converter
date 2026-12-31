@@ -1,4 +1,5 @@
 mod app;
+mod system_theme;
 mod dialogs;
 mod metadata_dialog;
 mod url_dialog;
